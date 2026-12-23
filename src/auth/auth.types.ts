@@ -1,5 +1,5 @@
-export const AUTH_PROVIDERS = ['google', 'telegram'] as const;
-export type AuthProvider = (typeof AUTH_PROVIDERS)[number];
+export const AUTH_PROVIDERS = ['google'] as const;
+export type AuthProvider = 'google';
 
 export type AuthIntent = 'login' | 'register' | 'link';
 

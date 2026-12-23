@@ -4,10 +4,7 @@ import * as oidc from 'openid-client';
 import { AuthService } from './auth.service';
 import type { AuthIntent, AuthProvider, ProviderIdentity } from './auth.types';
 
-const PROVIDER_ISSUERS: Record<AuthProvider, string> = {
-  google: 'https://accounts.google.com',
-  telegram: 'https://oauth.telegram.org',
-};
+const GOOGLE_ISSUER = 'https://accounts.google.com';
 
 @Injectable()
 export class OidcService {
@@ -23,10 +20,6 @@ export class OidcService {
       google: Boolean(
         this.config.get<string>('GOOGLE_CLIENT_ID') &&
           this.config.get<string>('GOOGLE_CLIENT_SECRET'),
-      ),
-      telegram: Boolean(
-        this.config.get<string>('TELEGRAM_CLIENT_ID') &&
-          this.config.get<string>('TELEGRAM_CLIENT_SECRET'),
       ),
     };
   }
@@ -44,11 +37,11 @@ export class OidcService {
     const nonce = oidc.randomNonce();
     const codeVerifier = oidc.randomPKCECodeVerifier();
     const codeChallenge = await oidc.calculatePKCECodeChallenge(codeVerifier);
-    const redirectUri = this.getCallbackUrl(provider);
+    const redirectUri = this.getCallbackUrl();
 
     const authorizationUrl = oidc.buildAuthorizationUrl(configuration, {
       redirect_uri: redirectUri,
-      scope: provider === 'google' ? 'openid email profile' : 'openid profile',
+      scope: 'openid email profile',
       code_challenge: codeChallenge,
       code_challenge_method: 'S256',
       state,
@@ -85,10 +78,10 @@ export class OidcService {
       const claims = tokens.claims();
       if (!claims?.sub) throw new Error('The provider ID token has no subject claim');
 
-      const providerEmail = provider === 'google' && typeof claims.email === 'string'
+      const providerEmail = typeof claims.email === 'string'
         ? claims.email
         : undefined;
-      const emailVerified = provider === 'google' && claims.email_verified === true;
+      const emailVerified = claims.email_verified === true;
       const displayName = typeof claims.name === 'string'
         ? claims.name
         : typeof claims.preferred_username === 'string'
@@ -114,28 +107,22 @@ export class OidcService {
     }
   }
 
-  getCallbackUrl(provider: AuthProvider): string {
-    return this.config.getOrThrow<string>(
-      provider === 'google' ? 'GOOGLE_CALLBACK_URL' : 'TELEGRAM_CALLBACK_URL',
-    );
+  getCallbackUrl(): string {
+    return this.config.getOrThrow<string>('GOOGLE_CALLBACK_URL');
   }
 
   private async getConfiguration(provider: AuthProvider): Promise<oidc.Configuration> {
     const cached = this.configurations.get(provider);
     if (cached) return cached;
 
-    const clientId = this.config.get<string>(
-      provider === 'google' ? 'GOOGLE_CLIENT_ID' : 'TELEGRAM_CLIENT_ID',
-    );
-    const clientSecret = this.config.get<string>(
-      provider === 'google' ? 'GOOGLE_CLIENT_SECRET' : 'TELEGRAM_CLIENT_SECRET',
-    );
+    const clientId = this.config.get<string>('GOOGLE_CLIENT_ID');
+    const clientSecret = this.config.get<string>('GOOGLE_CLIENT_SECRET');
     if (!clientId || !clientSecret) {
       throw new ServiceUnavailableException(`${provider} sign-in is not configured`);
     }
 
     const pendingConfiguration = oidc.discovery(
-      new URL(PROVIDER_ISSUERS[provider]),
+      new URL(GOOGLE_ISSUER),
       clientId,
       clientSecret,
     );

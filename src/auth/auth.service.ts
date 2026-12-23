@@ -251,23 +251,25 @@ export class AuthService {
     return this.database.db
       .select({ id: authIdentities.id, provider: authIdentities.provider, createdAt: authIdentities.createdAt })
       .from(authIdentities)
-      .where(eq(authIdentities.userId, userId))
+      .where(and(eq(authIdentities.userId, userId), eq(authIdentities.provider, 'google')))
       .orderBy(asc(authIdentities.createdAt));
   }
 
   async unlinkIdentity(userId: string, identityId: string): Promise<void> {
     await this.database.db.transaction(async (transaction) => {
       const [identity] = await transaction
-        .select({ id: authIdentities.id })
+        .select({ id: authIdentities.id, provider: authIdentities.provider })
         .from(authIdentities)
         .where(and(eq(authIdentities.id, identityId), eq(authIdentities.userId, userId)))
         .limit(1);
-      if (!identity) throw new NotFoundException('Connected provider not found');
+      if (!identity || identity.provider !== 'google') {
+        throw new NotFoundException('Connected provider not found');
+      }
 
       const all = await transaction
         .select({ id: authIdentities.id })
         .from(authIdentities)
-        .where(eq(authIdentities.userId, userId));
+        .where(and(eq(authIdentities.userId, userId), eq(authIdentities.provider, 'google')));
       if (all.length <= 1) {
         throw new ConflictException('At least one sign-in provider must remain connected');
       }
