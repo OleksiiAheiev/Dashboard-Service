@@ -25,9 +25,9 @@ export class AccountController {
     return this.auth.listIdentities(user.id);
   }
 
-  @Get('identities/:provider/link')
-  async link(@Param('provider') provider: AuthProvider, @CurrentUser() user: AuthenticatedUser) {
-    if (provider !== 'google' && provider !== 'telegram') throw new Error('Unsupported provider');
+  @Get('identities/google/link')
+  async link(@CurrentUser() user: AuthenticatedUser) {
+    const provider: AuthProvider = 'google';
     return { url: await this.oidc.beginAuthorization(provider, 'link', user.id) };
   }
 

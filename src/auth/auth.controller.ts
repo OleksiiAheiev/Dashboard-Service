@@ -11,7 +11,6 @@ import { CurrentUser } from './current-user.decorator';
 import type { AuthenticatedUser, AuthProvider } from './auth.types';
 
 const intentSchema = z.enum(['login', 'register', 'link']).default('login');
-const providerSchema = z.enum(['google', 'telegram']);
 
 @Controller('auth')
 export class AuthController {
@@ -26,27 +25,27 @@ export class AuthController {
     return this.oidc.getProviderAvailability();
   }
 
-  @Get(':provider')
+  @Get('google')
   async begin(
     @Query('intent') rawIntent: string | undefined,
     @Req() request: Request,
     @Res() response: Response,
     @CurrentUser() user?: AuthenticatedUser,
   ) {
-    const provider = providerSchema.parse(request.params.provider) as AuthProvider;
+    const provider: AuthProvider = 'google';
     const intent = intentSchema.parse(rawIntent);
     const url = await this.oidc.beginAuthorization(provider, intent, user?.id);
     return response.redirect(url);
   }
 
-  @Get(':provider/callback')
+  @Get('google/callback')
   async callback(
     @Req() request: Request,
     @Res() response: Response,
   ) {
-    const provider = providerSchema.parse(request.params.provider) as AuthProvider;
+    const provider: AuthProvider = 'google';
     const state = z.string().min(1).parse(request.query.state);
-    const callbackUrl = new URL(this.oidc.getCallbackUrl(provider));
+    const callbackUrl = new URL(this.oidc.getCallbackUrl());
     callbackUrl.search = new URLSearchParams(
       Object.entries(request.query).flatMap(([key, value]) =>
         typeof value === 'string' ? [[key, value]] : [],

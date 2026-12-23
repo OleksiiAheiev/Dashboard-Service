@@ -21,9 +21,6 @@ export const envSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   GOOGLE_CALLBACK_URL: z.string().url(),
-  TELEGRAM_CLIENT_ID: z.string().optional(),
-  TELEGRAM_CLIENT_SECRET: z.string().optional(),
-  TELEGRAM_CALLBACK_URL: z.string().url(),
 }).superRefine((environment, context) => {
   if (environment.NODE_ENV === 'prod' && !environment.COOKIE_SECURE) {
     context.addIssue({
@@ -44,13 +41,6 @@ export const envSchema = z.object({
       code: z.ZodIssueCode.custom,
       path: ['GOOGLE_CLIENT_SECRET'],
       message: 'Configure both Google OAuth client credentials',
-    });
-  }
-  if (Boolean(environment.TELEGRAM_CLIENT_ID) !== Boolean(environment.TELEGRAM_CLIENT_SECRET)) {
-    context.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ['TELEGRAM_CLIENT_SECRET'],
-      message: 'Configure both Telegram OIDC client credentials',
     });
   }
 });
