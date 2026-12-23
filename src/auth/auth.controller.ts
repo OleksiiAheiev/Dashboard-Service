@@ -1,9 +1,9 @@
-import { Controller, Get, HttpCode, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
-import type { ConfigService } from '@nestjs/config';
+import { Controller, Get, HttpCode, Inject, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import type { AuthService } from './auth.service';
-import type { OidcService } from './oidc.service';
+import { AuthService } from './auth.service';
+import { OidcService } from './oidc.service';
 import { OriginGuard } from './origin.guard';
 import { SessionAuthGuard } from './session-auth.guard';
 import { CsrfGuard } from './csrf.guard';
@@ -16,9 +16,9 @@ const providerSchema = z.enum(['google', 'telegram']);
 @Controller('auth')
 export class AuthController {
   constructor(
-    private readonly auth: AuthService,
-    private readonly oidc: OidcService,
-    private readonly config: ConfigService,
+    @Inject(AuthService) private readonly auth: AuthService,
+    @Inject(OidcService) private readonly oidc: OidcService,
+    @Inject(ConfigService) private readonly config: ConfigService,
   ) {}
 
   @Get('providers')

@@ -1,7 +1,7 @@
-import { Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
-import type { ConfigService } from '@nestjs/config';
+import { Inject, Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import * as oidc from 'openid-client';
-import type { AuthService } from './auth.service';
+import { AuthService } from './auth.service';
 import type { AuthIntent, AuthProvider, ProviderIdentity } from './auth.types';
 
 const PROVIDER_ISSUERS: Record<AuthProvider, string> = {
@@ -14,8 +14,8 @@ export class OidcService {
   private readonly configurations = new Map<AuthProvider, Promise<oidc.Configuration>>();
 
   constructor(
-    private readonly config: ConfigService,
-    private readonly authService: AuthService,
+    @Inject(ConfigService) private readonly config: ConfigService,
+    @Inject(AuthService) private readonly authService: AuthService,
   ) {}
 
   async getProviderAvailability(): Promise<Record<AuthProvider, boolean>> {

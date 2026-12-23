@@ -1,13 +1,13 @@
-import { Injectable, UnauthorizedException, type CanActivate, type ExecutionContext } from '@nestjs/common';
-import type { ConfigService } from '@nestjs/config';
+import { Inject, Injectable, UnauthorizedException, type CanActivate, type ExecutionContext } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { AuthenticatedRequest } from './authenticated-request';
-import type { AuthService } from './auth.service';
+import { AuthService } from './auth.service';
 
 @Injectable()
 export class SessionAuthGuard implements CanActivate {
   constructor(
-    private readonly authService: AuthService,
-    private readonly config: ConfigService,
+    @Inject(AuthService) private readonly authService: AuthService,
+    @Inject(ConfigService) private readonly config: ConfigService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
