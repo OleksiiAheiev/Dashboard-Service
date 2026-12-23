@@ -1,4 +1,4 @@
-import { Controller, Get, HttpCode, Inject, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { Controller, Get, HttpCode, HttpException, Inject, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
@@ -59,7 +59,20 @@ export class AuthController {
       return response.redirect(`${this.config.getOrThrow('DASHBOARD_URL')}/account?provider_linked=${provider}`);
     }
 
-    const user = await this.auth.resolveProviderIdentity(result.identity, result.intent);
+    let user;
+    try {
+      user = await this.auth.resolveProviderIdentity(result.identity, result.intent);
+    } catch (error) {
+      const body = error instanceof HttpException ? error.getResponse() : null;
+      const code = typeof body === 'object' && body !== null && 'code' in body ? body.code : null;
+      if (code === 'ACCOUNT_NOT_FOUND') {
+        const registerUrl = new URL('/uk/auth/register', this.config.getOrThrow<string>('DASHBOARD_URL'));
+        registerUrl.searchParams.set('theme', 'light');
+        registerUrl.searchParams.set('error', 'account_not_found');
+        return response.redirect(registerUrl.href);
+      }
+      throw error;
+    }
     const session = await this.auth.createSession(user.id);
     const secure = this.config.get<boolean>('COOKIE_SECURE', false);
     response.cookie(this.config.getOrThrow<string>('SESSION_COOKIE_NAME'), session.sessionToken, {
