@@ -81,7 +81,8 @@ export class AuthController {
     response.cookie('dashboard_csrf', session.csrfToken, {
       httpOnly: false, secure, sameSite: 'lax', path: '/', expires: session.expiresAt,
     });
-    return response.redirect(this.config.getOrThrow<string>('DASHBOARD_URL'));
+    const dashboardUrl = new URL('/dashboard', this.config.getOrThrow<string>('DASHBOARD_URL'));
+    return response.redirect(dashboardUrl.href);
   }
 
   @Get('session/current')
