@@ -75,6 +75,7 @@ export const authIdentities = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    check('auth_identities_provider_check', sql`${table.provider} = 'google'`),
     uniqueIndex('auth_identities_provider_subject_unique').on(table.provider, table.subject),
     index('auth_identities_user_id_idx').on(table.userId),
   ],
@@ -112,6 +113,7 @@ export const oauthTransactions = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    check('oauth_transactions_provider_check', sql`${table.provider} = 'google'`),
     uniqueIndex('oauth_transactions_state_hash_unique').on(table.stateHash),
     index('oauth_transactions_expires_at_idx').on(table.expiresAt),
   ],
