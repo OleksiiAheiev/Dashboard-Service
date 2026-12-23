@@ -1,11 +1,11 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Post, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
 import { CurrentUser } from '../auth/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { SessionAuthGuard } from '../auth/session-auth.guard';
 import { CsrfGuard } from '../auth/csrf.guard';
 import { OriginGuard } from '../auth/origin.guard';
-import type { FactoryApiService } from './factory-api.service';
+import { FactoryApiService } from './factory-api.service';
 
 const createProjectSchema = z.object({
   name: z.string().trim().min(1).max(255),
@@ -27,7 +27,7 @@ const createTaskSchema = z.object({
 @Controller()
 @UseGuards(SessionAuthGuard)
 export class FactoryApiController {
-  constructor(private readonly factory: FactoryApiService) {}
+  constructor(@Inject(FactoryApiService) private readonly factory: FactoryApiService) {}
 
   @Get('projects')
   listProjects(@CurrentUser() user: AuthenticatedUser) {

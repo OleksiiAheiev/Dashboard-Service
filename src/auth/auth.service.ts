@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { and, asc, desc, eq, gt, isNull, lt } from 'drizzle-orm';
-import type { DatabaseService } from '../database/database.service';
+import { DatabaseService } from '../database/database.service';
 import {
   authIdentities,
   authSessions,
@@ -46,7 +46,7 @@ export type UserProfile = {
 @Injectable()
 export class AuthService {
   constructor(
-    private readonly database: DatabaseService,
+    @Inject(DatabaseService) private readonly database: DatabaseService,
     @Inject(ConfigService) private readonly config: ConfigService,
   ) {}
 

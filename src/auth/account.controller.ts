@@ -1,6 +1,6 @@
-import { Controller, Delete, Get, Param, UseGuards } from '@nestjs/common';
-import type { AuthService } from './auth.service';
-import type { OidcService } from './oidc.service';
+import { Controller, Delete, Get, Inject, Param, UseGuards } from '@nestjs/common';
+import { AuthService } from './auth.service';
+import { OidcService } from './oidc.service';
 import { CurrentUser } from './current-user.decorator';
 import type { AuthenticatedUser, AuthProvider } from './auth.types';
 import { SessionAuthGuard } from './session-auth.guard';
@@ -10,7 +10,10 @@ import { OriginGuard } from './origin.guard';
 @Controller('account')
 @UseGuards(SessionAuthGuard)
 export class AccountController {
-  constructor(private readonly auth: AuthService, private readonly oidc: OidcService) {}
+  constructor(
+    @Inject(AuthService) private readonly auth: AuthService,
+    @Inject(OidcService) private readonly oidc: OidcService,
+  ) {}
 
   @Get('profile')
   profile(@CurrentUser() user: AuthenticatedUser) {

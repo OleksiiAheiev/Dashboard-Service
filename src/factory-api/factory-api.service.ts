@@ -1,9 +1,9 @@
-import type { HttpService } from '@nestjs/axios';
-import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-import type { ConfigService } from '@nestjs/config';
+import { HttpService } from '@nestjs/axios';
+import { Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { firstValueFrom } from 'rxjs';
 import { and, eq } from 'drizzle-orm';
-import type { DatabaseService } from '../database/database.service';
+import { DatabaseService } from '../database/database.service';
 import { factoryProjects } from '../database/schema';
 
 @Injectable()
@@ -12,9 +12,9 @@ export class FactoryApiService {
   private readonly token?: string;
 
   constructor(
-    private readonly http: HttpService,
-    private readonly config: ConfigService,
-    private readonly database: DatabaseService,
+    @Inject(HttpService) private readonly http: HttpService,
+    @Inject(ConfigService) private readonly config: ConfigService,
+    @Inject(DatabaseService) private readonly database: DatabaseService,
   ) {
     this.baseUrl = config.getOrThrow<string>('FACTORY_API_URL').replace(/\/$/, '');
     this.token = config.get<string>('FACTORY_API_TOKEN');
