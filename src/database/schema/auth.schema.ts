@@ -9,21 +9,60 @@ import {
   uniqueIndex,
   uuid,
   varchar,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 
 export const users = pgTable(
   'users',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    email: varchar('email', { length: 320 }),
     displayName: varchar('display_name', { length: 255 }).notNull(),
-    passwordHash: varchar('password_hash', { length: 512 }),
-    emailVerified: boolean('email_verified').notNull().default(false),
+    avatarUrl: varchar('avatar_url', { length: 2048 }),
     isActive: boolean('is_active').notNull().default(true),
+    mergedIntoUserId: uuid('merged_into_user_id').references((): AnyPgColumn => users.id),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [uniqueIndex('users_email_unique').on(table.email)],
+  (table) => [index('users_merged_into_user_id_idx').on(table.mergedIntoUserId)],
+);
+
+export const userEmails = pgTable(
+  'user_emails',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    email: varchar('email', { length: 320 }).notNull(),
+    normalizedEmail: varchar('normalized_email', { length: 320 }).notNull(),
+    isPrimary: boolean('is_primary').notNull().default(false),
+    verifiedAt: timestamp('verified_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('user_emails_normalized_email_unique').on(table.normalizedEmail),
+    uniqueIndex('user_emails_single_primary_per_user_unique')
+      .on(table.userId)
+      .where(sql`${table.isPrimary}`),
+    index('user_emails_user_id_idx').on(table.userId),
+  ],
+);
+
+export const emailVerificationTokens = pgTable(
+  'email_verification_tokens',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    email: varchar('email', { length: 320 }).notNull(),
+    normalizedEmail: varchar('normalized_email', { length: 320 }).notNull(),
+    tokenHash: varchar('token_hash', { length: 64 }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('email_verification_token_hash_unique').on(table.tokenHash),
+    index('email_verification_tokens_user_id_idx').on(table.userId),
+    index('email_verification_tokens_expires_at_idx').on(table.expiresAt),
+  ],
 );
 
 export const authIdentities = pgTable(
@@ -64,6 +103,8 @@ export const oauthTransactions = pgTable(
   {
     id: uuid('id').defaultRandom().primaryKey(),
     provider: varchar('provider', { length: 32 }).notNull(),
+    purpose: varchar('purpose', { length: 16 }).notNull().default('login'),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
     stateHash: varchar('state_hash', { length: 64 }).notNull(),
     nonce: varchar('nonce', { length: 128 }).notNull(),
     codeVerifier: varchar('code_verifier', { length: 128 }).notNull(),
@@ -90,6 +131,7 @@ export const workspaceMembers = pgTable(
       .references(() => workspaces.id, { onDelete: 'cascade' }),
     userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     role: varchar('role', { length: 32 }).notNull().default('member'),
+    isDefault: boolean('is_default').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

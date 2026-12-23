@@ -4,6 +4,8 @@ import { LoggerModule } from 'nestjs-pino';
 import { envSchema } from './config/env.schema';
 import { DatabaseModule } from './database/database.module';
 import { HealthController } from './health/health.controller';
+import { AuthModule } from './auth/auth.module';
+import { FactoryApiModule } from './factory-api/factory-api.module';
 
 @Module({
   imports: [
@@ -19,6 +21,8 @@ import { HealthController } from './health/health.controller';
       }),
     }),
     DatabaseModule,
+    AuthModule,
+    FactoryApiModule,
   ],
   controllers: [HealthController],
 })
