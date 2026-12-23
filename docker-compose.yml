@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: dashboard-service-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: dashboard_service
+      POSTGRES_USER: dashboard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "5434:5432"
+    volumes:
+      - dashboard_service_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dashboard -d dashboard_service"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  dashboard_service_postgres_data:
